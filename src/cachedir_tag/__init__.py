@@ -43,21 +43,21 @@ def is_tagged(directory):
 
 def contains_tag(directory):
     '''Return True if `directory` contains a valid CACHEDIR.TAG file,
-    or False otherwise.
+    or False otherwise, including when access to the tag is denied.
     '''
     path = pathlib.Path(directory) / CACHEDIR_TAG_FILENAME
-    if path.is_symlink():
-        return False
-    if not path.exists():
-        return False
-    if not path.is_file():
-        return False
-
     try:
+        if path.is_symlink():
+            return False
+        if not path.exists():
+            return False
+        if not path.is_file():
+            return False
+
         with path.open('r', encoding='ascii') as f:
             signature = f.read(len(CACHEDIR_TAG_SIGNATURE))
-    except IOError as e:
-        if e.errno == errno.ENOENT:
+    except (IOError, OSError) as e:
+        if e.errno in (errno.ENOENT, errno.EACCES, errno.EPERM):
             return False
         raise
     except UnicodeDecodeError:
